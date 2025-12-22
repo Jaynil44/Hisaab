@@ -24,6 +24,6 @@ const settleSchema = mongoose.Schema({
     }, 
 }, {timestamps : true});
 
-const settleModel = mongoose.model('Settle', settleSchema);
+const Settle = mongoose.model('Settle', settleSchema);
 
-export default settleModel;
+export default Settle;

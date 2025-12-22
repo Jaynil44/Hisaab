@@ -1,6 +1,10 @@
 import mongoose from 'mongoose'
 
 const groupSchema = mongoose.Schema({
+    createdBy : {
+        type : string, 
+        required : true
+    }
     groupTitle : {
         type : String, 
         required : true
@@ -14,6 +18,6 @@ const groupSchema = mongoose.Schema({
     }
 }, {timestamps : true});
 
-const groupModel = mongoose.model('Group', groupSchema);
+const Group = mongoose.model('Group', groupSchema);
 
-export default groupModel;
+export default Group;
