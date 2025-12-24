@@ -1,13 +1,14 @@
 import mongoose from "mongoose";
 
-const itemSchema = mongoose.Schema({
+const itemSchema = new mongoose.Schema({
     itemName : {
         type : String, 
         required : true
     }, 
     amount : {
         type : Number, 
-        required : true
+        required : true, 
+        min : 0
     }, 
     split : [{
         userId : {
@@ -16,13 +17,14 @@ const itemSchema = mongoose.Schema({
         }, 
         amount : {
             type: Number, 
-            required: true
+            required: true, 
+            min : 0
         }, 
         _id: false
     }]
 }, {_id : false});
 
-const billSchema = mongoose.Schema({
+const billSchema = new mongoose.Schema({
     groupId: {
       type: mongoose.Schema.Types.ObjectId,
       required: true,
@@ -37,10 +39,10 @@ const billSchema = mongoose.Schema({
         type :  String ,
         required : true
     } ,
-    currency: {
-      type: String,
-      required: true
-    },
+    // currency: {//redundant
+    //   type: String,
+    //   required: true
+    // },
     status: {
       type: String,
       enum: ['pending', 'confirmed'],

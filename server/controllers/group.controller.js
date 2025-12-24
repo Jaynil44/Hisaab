@@ -97,7 +97,6 @@ const addMemberToGroup = async (req, res) => {
     }
 };
 
-
 const removeMemberFromGroup = async (req, res) => {
     try {
         const {userId} = req.auth();

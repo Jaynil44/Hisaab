@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
-
-const userSchema = mongoose.Schema({
+//redundant
+const userSchema = new mongoose.Schema({
     clerkId : {//clerk id
         type : String,
         required : true

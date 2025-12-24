@@ -19,13 +19,14 @@ const expenseSchema = new mongoose.Schema({
 
     totalAmount: {
       type: Number,
-      required: true
+      required: true, 
+      min : 0
     },
 
-    currency: {
-      type: String,
-      required: true
-    },
+    // currency: {//redundant
+    //   type: String,
+    //   required: true
+    // },
 
     splits: [
       {
@@ -35,7 +36,8 @@ const expenseSchema = new mongoose.Schema({
         },
         amount: {
           type: Number,
-          required: true
+          required: true, 
+          min : 0
         },
         _id: false
       }

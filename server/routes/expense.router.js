@@ -1,15 +1,26 @@
 import { requireAuth } from '@clerk/express';
-import experss from 'express'
-import { addMemberToGroup, createGroup, deleteGroup, getGroupById, getMyGroups, leaveGroup, removeMemberFromGroup } from '../controllers/group.controller.js';
+import express from 'express'
+import userInGroup from '../middlewares/expenseMiddleware.js';
+import {
+    createExpense, 
+    getGroupExpenses,
+    getExpenseById, 
+    updateExpense, 
+    deleteExpense, 
+    getMyExpenses, 
+    getNetBalance
+} from '../controllers/expense.controller.js';
 
-const groupRouter = experss.Router();
+const expenseRouter = express.Router();
 
-groupRouter.post('/create', requireAuth(), createGroup);
-groupRouter.get('/my-groups', requireAuth(), getMyGroups);
-groupRouter.get('/:id', requireAuth(), getGroupById);
-groupRouter.patch('/add-member', requireAuth(), addMemberToGroup);
-groupRouter.patch('/remove-member', requireAuth(), removeMemberFromGroup);
-groupRouter.delete('/delete', requireAuth(), deleteGroup);
-groupRouter.post('/leave', requireAuth(), leaveGroup);
+expenseRouter.use(requireAuth());
 
-export default groupRouter;
+expenseRouter.post('/create-expense', userInGroup, createExpense);
+expenseRouter.get('/group-expenses', userInGroup, getGroupExpenses);
+expenseRouter.get('/:id', userInGroup, getExpenseById);
+expenseRouter.patch('/update-expense', userInGroup, updateExpense);
+expenseRouter.delete('/delete-expense', userInGroup, deleteExpense);
+expenseRouter.get('/my-expenses', getMyExpenses);
+expenseRouter.get('/net-balance', userInGroup, getNetBalance);
+
+export default expenseRouter;

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 
-const groupSchema = mongoose.Schema({
+const groupSchema =new mongoose.Schema({
     createdBy : {
         type : string, 
         required : true
