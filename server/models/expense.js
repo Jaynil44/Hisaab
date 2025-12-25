@@ -22,12 +22,7 @@ const expenseSchema = new mongoose.Schema({
       required: true, 
       min : 0
     },
-
-    // currency: {//redundant
-    //   type: String,
-    //   required: true
-    // },
-
+    
     splits: [
       {
         userId: {

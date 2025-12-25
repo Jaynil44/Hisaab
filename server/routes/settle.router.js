@@ -1,9 +1,12 @@
 import express from 'express'
+import userInGroup from '../middlewares/expenseMiddleware.js';
 const settleRouter = express.Router();
 
-settleRouter.post('/create-settlement', );
-settleRouter.get('/all-settlements/:id', );
-settleRouter.delete('/undo-settlement/:id', );
+// settleRouter.use(userInGroup);
+settleRouter.post('/create-settlement', userInGroup, );
+settleRouter.get('/all-settlements/:groupId', userInGroup, );
+settleRouter.delete('/undo-settlement/:settleId', );//there will be undo button in settlement history
+                                            //  click it to cancle the settlement.
 
 export default settleRouter;
 

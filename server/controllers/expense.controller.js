@@ -1,5 +1,6 @@
 import Expense from "../models/Expense.js";
 import Group from "../models/Group.js";
+import simplifyDebt from "../utilities/simplifyDebtsAlgo.js";
 
 // Create a new expense
 const createExpense = async (req, res) => {
@@ -63,6 +64,9 @@ const createExpense = async (req, res) => {
         }
 
         const expenseInst = await Expense.create(currExpense);
+
+        await simplifyDebt(groupId);
+
         return res.status(201).json({
             success : true, 
             expenseInst
@@ -148,7 +152,7 @@ const getExpenseById = async (req, res) => {
     }
 };
 
-// Update an expense (IMP!!)
+// Update an expense (IMP!!) -> gemini(but simple)
 const updateExpense = async (req, res) => {
     try {
         const {expenseId, updatedExpense} = req.body;
@@ -179,6 +183,8 @@ const updateExpense = async (req, res) => {
             { ...updates }, 
             { new: true } // Return the updated document
         );
+
+        await simplifyDebt(finalExpense.groupId);
 
         res.status(200).json({
             success : true, 
@@ -262,11 +268,11 @@ const getNetBalance = async (req, res) => {
             userMap.set(id, current + amount);
         };
 
-        for(const exp of groupAllExpenses){
-            addToMap(exp.paidBy.toString(), exp.totalAmount);
+        for (const exp of groupAllExpenses) {
+            addToMap(exp.paidBy, exp.totalAmount);
 
-            for(const split of exp.splits){
-                addToMap(split.userId.toString(), -split.amount);
+            for (const split of exp.splits) {
+                addToMap(split.userId, -split.amount);
             }
         }
 
