@@ -3,6 +3,9 @@ import dotenv from 'dotenv'
 import cors from 'cors'
 import {clerkMiddleware} from '@clerk/express' 
 import connectDB from './config/mongoDB.js';
+import groupRouter from './routes/group.router.js';
+import expenseRouter from './routes/expense.router.js';
+import settleRouter from './routes/settle.router.js';
 
 dotenv.config();
 
@@ -20,6 +23,9 @@ const port = process.env.PORT || 5000;
 
 app.get('/', (req, res) => res.send("Welcome to HISAAB server!!"));
 
+app.use('/api/group', groupRouter);
+app.use('/api/expense', expenseRouter);
+app.use('/api/settle', settleRouter);
 app.listen(port, () => {
     console.log(`app listening on port ${port}`);
 })

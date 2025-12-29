@@ -1,10 +1,10 @@
-import { requireAuth } from '@clerk/express';
 import experss from 'express'
 import { addMemberToGroup, createGroup, deleteGroup, getGroupById, getMyGroups, leaveGroup, removeMemberFromGroup } from '../controllers/group.controller.js';
+import protectRoute from '../middlewares/testingProxyClerk.js';
 
 const groupRouter = experss.Router();
 
-groupRouter.use(requireAuth());
+groupRouter.use(protectRoute);
 groupRouter.post('/create', createGroup);
 groupRouter.get('/my-groups', getMyGroups);
 groupRouter.get('/:id', getGroupById);

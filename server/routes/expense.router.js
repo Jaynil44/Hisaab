@@ -1,4 +1,4 @@
-import { requireAuth } from '@clerk/express';
+
 import express from 'express'
 import userInGroup from '../middlewares/expenseMiddleware.js';
 import {
@@ -10,10 +10,11 @@ import {
     getMyExpenses, 
     getNetBalance
 } from '../controllers/expense.controller.js';
+import protectRoute from '../middlewares/testingProxyClerk.js';
 
 const expenseRouter = express.Router();
 
-expenseRouter.use(requireAuth());
+expenseRouter.use(protectRoute);
 
 expenseRouter.post('/create-expense', userInGroup, createExpense);
 expenseRouter.get('/group-expenses', userInGroup, getGroupExpenses);

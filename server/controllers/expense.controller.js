@@ -173,7 +173,7 @@ const updateExpense = async (req, res) => {
         
         if (sumSplits !== amountToCheck) {
             return res.status(400).json({ 
-                success : false
+                success : false,
                 message : `Mismatch: Splits sum to ${sumSplits}, but Total Amount is ${amountToCheck}` 
             });
         }

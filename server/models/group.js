@@ -21,7 +21,7 @@ const groupSchema =new mongoose.Schema({
     createdBy : {
         type : String, 
         required : true
-    }
+    },
     groupTitle : {
         type : String, 
         required : true

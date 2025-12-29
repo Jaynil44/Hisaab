@@ -45,9 +45,9 @@ class maxHeap{
     constructor(){
         this.heap = [];
     }
-    const parent = (i) => {return Math.floor((i - 1) / 2)};
-    const lChild = (i) => {return 2*i + 1};
-    const rChild = (i) => {return 2*i + 2};
+    parent(i) {return Math.floor((i - 1) / 2)};
+    lChild(i) {return 2*i + 1};
+    rChild(i) {return 2*i + 2};
 
     swap(i1, i2) {
         [this.heap[i1], this.heap[i2]] = [this.heap[i2], this.heap[i1]];

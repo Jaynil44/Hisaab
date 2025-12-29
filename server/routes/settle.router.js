@@ -1,11 +1,13 @@
 import express from 'express'
 import userInGroup from '../middlewares/expenseMiddleware.js';
+import protectRoute from '../middlewares/testingProxyClerk.js';
+import { allSettlements, createSettlement, undoSettlement } from '../controllers/settle.controller.js';
 const settleRouter = express.Router();
 
-// settleRouter.use(userInGroup);
-settleRouter.post('/create-settlement', userInGroup, );
-settleRouter.get('/all-settlements/:groupId', userInGroup, );
-settleRouter.delete('/undo-settlement/:settleId', );//there will be undo button in settlement history
+settleRouter.use(protectRoute);
+settleRouter.post('/create-settlement', userInGroup, createSettlement);
+settleRouter.get('/all-settlements/:groupId', userInGroup, allSettlements);
+settleRouter.delete('/undo-settlement/:settleId', undoSettlement);//there will be undo button in settlement history
                                             //  click it to cancle the settlement.
 
 export default settleRouter;
