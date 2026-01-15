@@ -39,15 +39,17 @@ const billSchema = new mongoose.Schema({
         type :  String ,
         required : true
     } ,
-    // currency: {//redundant
-    //   type: String,
-    //   required: true
-    // },
-    status: {
-      type: String,
-      enum: ['pending', 'confirmed'],
-      default: 'pending'
-    }
+    paidBy: { 
+        type: String, 
+        required: true 
+    },
+
+    totalAmount: {
+        type: Number,
+        required: true,
+        min: 0
+    },
+    description: { type: String }
 }, { timestamps: true });
 
 const Bill = mongoose.model('Bill', billSchema);

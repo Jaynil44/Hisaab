@@ -1,6 +1,9 @@
 //by GEMINI.
 import { requireAuth } from '@clerk/express';
 
+//this one bypasses the auth when in testing mode, and works normally in prod.
+//its just that this if condition shouldn't pass in prod.
+
 const protectRoute = (req, res, next) => {
     // 1. DEV BYPASS: Check for the special header
     if (process.env.NODE_ENV !== 'production' && req.headers['x-test-user-id']) {

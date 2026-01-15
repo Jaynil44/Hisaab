@@ -47,7 +47,7 @@ const getMyGroups = async (req, res) => {
 
 const getGroupById = async (req, res) => {
     try {
-        const {userId} = req.auth();
+        const {userId} = req.auth;
         const { groupId } = req.params;
         const currGrp = await Group.find({
             _id : groupId, 
@@ -65,10 +65,11 @@ const getGroupById = async (req, res) => {
     }
 }
 
+//i guess this is wrong!!
 const addMemberToGroup = async (req, res) => {
     try {
-        const { userId } = req.auth();
-        const { groupId } = req.body;
+        const { userId } = req.auth;
+        const { groupId, memberId } = req.body;
 
         const currGroup = await Group.findOne({
             _id: groupId,
@@ -82,7 +83,7 @@ const addMemberToGroup = async (req, res) => {
             });
         }
 
-        currGroup.members.push(userId);
+        currGroup.members.push(memberIdpoo);
         await currGroup.save();
 
         return res.status(200).json({
@@ -99,7 +100,7 @@ const addMemberToGroup = async (req, res) => {
 
 const removeMemberFromGroup = async (req, res) => {
     try {
-        const {userId} = req.auth();
+        const {userId} = req.auth;
         const {groupId, memberId} = req.body;
         const currGroup = await Group.findOne({
             _id : groupId, 
@@ -136,7 +137,7 @@ const removeMemberFromGroup = async (req, res) => {
 
 const leaveGroup = async (req, res) => {
     try {
-        const {userId} = req.auth();
+        const {userId} = req.auth;
         const {groupId} = req.body;
         const currGroup = await Group.findOne({
             _id : groupId, 

@@ -1,4 +1,3 @@
-
 import express from 'express'
 import userInGroup from '../middlewares/expenseMiddleware.js';
 import {
