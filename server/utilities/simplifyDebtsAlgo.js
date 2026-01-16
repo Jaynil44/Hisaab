@@ -2,7 +2,7 @@
 //Triggering point : (expense or settle => added or removed)
 //call inside all these 4 controllers after main process.
 
-import Expense from "../models/Expense.js";
+import Expense from "../models/Expense.model.js";
 import Group from "../models/Group.js";
 import Settle from "../models/Settle.js";
 

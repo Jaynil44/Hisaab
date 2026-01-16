@@ -30,6 +30,7 @@ const billSchema = new mongoose.Schema({
       required: true,
       ref: 'Group'
     },
+    description: { type: String },
     imageUrl : {
         type :  String ,
         required : true
@@ -48,8 +49,7 @@ const billSchema = new mongoose.Schema({
         type: Number,
         required: true,
         min: 0
-    },
-    description: { type: String }
+    }
 }, { timestamps: true });
 
 const Bill = mongoose.model('Bill', billSchema);

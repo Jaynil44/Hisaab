@@ -1,6 +1,7 @@
 import { uploadOnCloudinary } from "../config/cloudinary";
 import {GoogleGenAI} from '@google/genai'
 import Bill from "../models/Bill.model.js";
+import Expense from "../models/Expense.model";
 
 async function urlToPart(url, mimeType = "image/jpeg") {
     const response = await fetch(url);
@@ -13,6 +14,10 @@ async function urlToPart(url, mimeType = "image/jpeg") {
     };
 }
 
+//for getting the structured output from the gemini Response!!
+const getJsonSchema = () => {
+
+}
 const billToResponse = async (req, res) => {
     try {
         const localFilePath = req.file;
@@ -66,7 +71,7 @@ const billToResponse = async (req, res) => {
             response : responseToFrontend
         })
     } catch (error) {
-        return res.status().json({
+        return res.status(500).json({
             success : false, 
             message : error.message
         })
@@ -76,10 +81,55 @@ const billToResponse = async (req, res) => {
 const uploadBill = async (req, res) => {
     try {
         const {userId} = req.auth;
-        const image = req.file;
-        const {} = req.body;
+        const {imageUrl, groupId, items, paidBy, totalAmount, description} = req.body;
+        //uploaded by == userId
+        // upload to bill and expense doc
+        const expenseMap = {};
+        for(let i=0; i<items.length; i++){
+            //items[i].splits -> iterate
+            for(let j=0; j<items[i].splits.length; j++){
+                const currUser = items[i].splits[j].userId;
+                const currAmt = items[i].splits[j].amount;
+                if(!expenseMap[currUser]){
+                    expenseMap[currUser] = 0;
+                }
+                expenseMap[currUser] += currAmt;
+            }
+        }
+
+        const billUpload = await Bill.create({
+            groupId, 
+            description, 
+            imageUrl, 
+            items, 
+            uploadedBy : userId, 
+            paidBy, 
+            totalAmount
+        })
+
+        const splitsArr = [];
+        for(const key in expenseMap){
+            splitsArr.push({userId : key, amount : expenseMap[key]});
+        }
+
+        const expenseUpload = await Expense.create({
+            groupId, 
+            paidBy, 
+            description, 
+            totalAmount, 
+            splits : splitsArr
+        })
+
+        return res.status(200).json({
+            success : true, 
+            billUpload, 
+            expenseUpload
+        })
     } catch (error) {
-        
+        return res.status(500).json({
+            success : false, 
+            message : error.message
+        })
     }
 }
 

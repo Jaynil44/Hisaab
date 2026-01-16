@@ -1,4 +1,4 @@
-import Expense from "../models/Expense.js";
+import Expense from "../models/Expense.model.js";
 import Group from "../models/Group.js";
 import simplifyDebt from "../utilities/simplifyDebtsAlgo.js";
 
