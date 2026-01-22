@@ -1,6 +1,6 @@
 import experss from 'express'
 import { addMemberToGroup, createGroup, deleteGroup, getGroupById, getMyGroups, leaveGroup, removeMemberFromGroup } from '../controllers/group.controller.js';
-import protectRoute from '../middlewares/testingProxyClerk.js';
+import protectRoute from '../middlewares/authBypass.js';
 
 const groupRouter = experss.Router();
 

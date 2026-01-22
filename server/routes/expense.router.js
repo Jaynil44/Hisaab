@@ -9,7 +9,7 @@ import {
     getMyExpenses, 
     getNetBalance
 } from '../controllers/expense.controller.js';
-import protectRoute from '../middlewares/testingProxyClerk.js';
+import protectRoute from '../middlewares/authBypass.js';
 
 const expenseRouter = express.Router();
 

@@ -1,6 +1,6 @@
 import express from 'express'
 import userInGroup from '../middlewares/expenseMiddleware.js';
-import protectRoute from '../middlewares/testingProxyClerk.js';
+import protectRoute from '../middlewares/authBypass.js';
 import { allSettlements, createSettlement, undoSettlement } from '../controllers/settle.controller.js';
 const settleRouter = express.Router();
 

@@ -1,7 +1,9 @@
-import { uploadOnCloudinary } from "../config/cloudinary";
+import { uploadOnCloudinary } from "../config/cloudinary.js";
 import {GoogleGenAI} from '@google/genai'
 import Bill from "../models/Bill.model.js";
-import Expense from "../models/Expense.model";
+import Expense from "../models/Expense.model.js";
+import {z} from 'zod'
+import {zodToJsonSchema} from 'zod-to-json-schema'
 
 async function urlToPart(url, mimeType = "image/jpeg") {
     const response = await fetch(url);
@@ -15,12 +17,45 @@ async function urlToPart(url, mimeType = "image/jpeg") {
 }
 
 //for getting the structured output from the gemini Response!!
-const getJsonSchema = () => {
-
+const getGeminiSchema = () => {
+    const jsonSchema = {
+            type: "OBJECT",
+            properties: {
+                totalAmount: {
+                    type: "NUMBER",
+                    description: "The total amount of the bill",
+                },
+                items: {
+                    type: "ARRAY",
+                    description: "List of purchased items",
+                    items: {
+                        type: "OBJECT",
+                        properties: {
+                            itemName: {
+                                type: "STRING",
+                                description: "Name of the product",
+                            },
+                            itemPrice: {
+                                type: "NUMBER",
+                                description: "Price per unit",
+                            },
+                            quantity: {
+                                type: "NUMBER",
+                                description: "Quantity purchased",
+                            },
+                        },
+                        required: ["itemName", "itemPrice", "quantity"],
+                    },
+                },
+            },
+            required: ["totalAmount", "items"],
+        };
+    return jsonSchema;
 }
+//ok tested!
 const billToResponse = async (req, res) => {
     try {
-        const localFilePath = req.file;
+        const localFilePath = req.file.path;
         const { groupId, paidBy } = req.body;
         const uploadedBy = req.auth.userId;
 
@@ -31,14 +66,14 @@ const billToResponse = async (req, res) => {
             })
         }
         const imageUrl = (await uploadOnCloudinary(localFilePath)).secure_url;
-        const imagePart = await urlToPart(imageurl);
+        const imagePart = await urlToPart(imageUrl);
 
         const ai = new GoogleGenAI(process.env.GEMINI_API_KEY);
-        const geminiSchema = Bill.jsonSchema();//convert mongoose schema => json schema
-        const prompt = 'ggsdsfvsf';
+        const geminiSchema = getGeminiSchema();
+        const prompt = 'Extract the data from this image.';
 
         const response = await ai.models.generateContent({
-            model : "gemini-3-pro",
+            model : "gemini-3-flash-preview",
             contents : [{
                 parts : [
                     {text : prompt}, 
@@ -47,24 +82,19 @@ const billToResponse = async (req, res) => {
             }], 
             config: {
                 responseMimeType: "application/json",
-                responseSchema: geminiSchema,//look upon this schema
+                responseSchema: geminiSchema,
             },
         })
 
-        const data = JSON.parse(response.text());
-
-        const totalAmount = 0;
-        for(const key in data){
-            totalAmount += data[key]
-        }
+        const data = JSON.parse(response.text);
 
         const responseToFrontend = {
             groupId, 
             imageUrl, 
-            items : data, 
+            items : data.items, 
             uploadedBy, 
             paidBy, 
-            totalAmount  
+            totalAmount : data.totalAmount  
         }
         return res.status(200).json({
             success : true, 

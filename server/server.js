@@ -6,12 +6,15 @@ import connectDB from './config/mongoDB.js';
 import groupRouter from './routes/group.router.js';
 import expenseRouter from './routes/expense.router.js';
 import settleRouter from './routes/settle.router.js';
+import billRouter from './routes/bill.router.js';
+import {app, httpServer, io} from './socket/socket.js'
+import { messageRouter } from './routes/message.router.js';
 
 dotenv.config();
-
 await connectDB();
-const app = express();
 
+//cos argument in the createServer is requestListner , and express app is designed to be an 
+//http request listener which is passed the arguments (req, res) from an incoming http request
 app.use(cors({
     origin : 'http://localhost:3000', 
     credentials : true
@@ -22,10 +25,12 @@ app.use(clerkMiddleware());
 const port = process.env.PORT || 5000;
 
 app.get('/', (req, res) => res.send("Welcome to HISAAB server!!"));
-
 app.use('/api/group', groupRouter);
 app.use('/api/expense', expenseRouter);
 app.use('/api/settle', settleRouter);
-app.listen(port, () => {
+app.use('/api/bill', billRouter);
+app.use('/api/message', messageRouter);
+
+httpServer.listen(port, () => {
     console.log(`app listening on port ${port}`);
 })
