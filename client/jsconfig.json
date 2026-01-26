@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    // 1. "Target" tells VS Code you are writing modern React
+    "target": "ES2020",
+    
+    // 2. CRITICAL: Tells VS Code "I am using React, don't flag <div> as an error"
+    "jsx": "react-jsx", 
+    
+    // 3. CRITICAL: Adds definitions for Browser stuff (window, document, localStorage)
+    "lib": ["dom", "dom.iterable", "esnext"],
+    
+    // 4. Standard settings for imports
+    "module": "esnext",
+    "moduleResolution": "node",
+    "allowSyntheticDefaultImports": true,
+    
+    // 5. (Optional) Setup absolute imports (so you can do "@/components/..." instead of "../../../")
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  
+  // 6. Only look at your source code, ignore node_modules
+  "include": ["src"]
+}
