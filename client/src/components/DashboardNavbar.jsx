@@ -23,7 +23,7 @@ const DashboardNavbar = () => {
 
           {/* 🟡 MIDDLE: My Activity Shortcut (Requested) */}
           <NavLink 
-            to="/dashboard/my-activity"
+            to="/my-activity"
             className={({ isActive }) => 
               `hidden md:flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
                 isActive 
