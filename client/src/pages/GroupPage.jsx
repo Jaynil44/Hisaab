@@ -1,28 +1,106 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom'; 
 import { 
   Users, Receipt, MoreVertical, DollarSign, UserPlus, 
-  ArrowUpRight, ArrowDownLeft, Wallet, Bell, MessageSquare
+  ArrowUpRight, ArrowDownLeft, Wallet, Bell, MessageSquare, Trash2, Link
 } from 'lucide-react';
+import { useUser } from "@clerk/clerk-react";
 
 import { DUMMY_GROUPS, DUMMY_ACTIVITIES, CURRENT_USER } from '../assets/dummy';
+import { useAppContext } from '../context/AuthContext';
+import axios from 'axios';
 
-const GroupPage = () => {
+const GroupPage = ({fetchUserGroups}) => {
   const { groupId } = useParams();
   const navigate = useNavigate(); 
+  const { user } = useUser(); 
   const [settlementTab, setSettlementTab] = useState('owings');
+  const [group, setGroup] = useState({});
+  const [groupActivities, setGroupActivities] = useState([]);
 
-  // Find Group
-  const group = DUMMY_GROUPS.find(g => g._id === groupId);
+  const {getToken, backendUrl} = useAppContext();
+  
+  const fetchCurrentGroup = async () => {
+    const token = await getToken();
+    try {
+      const {data} = await axios.get(
+        `${backendUrl}/api/group/${groupId}`, 
+        {headers : {Authorization : `Bearer ${token}`}}
+      )
+
+      if(data.success){
+        setGroup(data.group);
+      }
+    } catch (error) {
+      //display error here with toast
+      console.log('error while fetching current group : => ', error);
+    }
+  }
+
+  const getRecentActivities = async () => {
+    const token = await getToken();
+    try {
+      const {data} = await axios.get(
+        `${backendUrl}/api/group/${groupId}/recent-activity`, 
+        {headers : {Authorization : `Bearer ${token}`}}
+      )
+
+      if(data.success){
+        setGroupActivities(data.activityStream);
+      }
+    } catch (error) {
+      //display error here with toast
+      console.log('error while fetching recent activities : => ', error);
+    }
+  }
+
+  const handleLeaveGroup = async () => {
+    if (!window.confirm("Are you sure you want to leave this group?")) {
+      return;
+    }
+
+    try {
+      const token = await getToken();
+      // Using /leave endpoint as requested
+      const { data } = await axios.post(`${backendUrl}/api/group/leave`, 
+        { groupId },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      if (data.success) {
+        navigate('/dashboard'); 
+      }
+    } catch (error) {
+       console.error("Error leaving group:", error);
+       alert(error.response?.data?.message || "Failed to leave group");
+    }
+  };
+
+  const handleInviteMember = () => {
+    if (!group.inviteCode) return alert("No invite code found!");
+    
+    const inviteLink = `${window.location.origin}/join/${group.inviteCode}`;
+    navigator.clipboard.writeText(inviteLink);
+    alert("Invite link copied to clipboard!");
+  }
+
+  useEffect(() => {
+    fetchCurrentGroup();
+  }, [groupId]);
+  
+  useEffect(() => {
+    console.log('my group : ', group);
+  }, [group])
+  
 
   if (!group) return <div className="p-10 text-center text-gray-500">Group not found</div>;
 
   const CURRENCY = group.currency;
 
   // Filter Data
-  const groupActivities = DUMMY_ACTIVITIES.filter(act => act.groupId === groupId);
-  const myOwings = group.simplifiedDebts.filter(d => d.from === CURRENT_USER._id);
-  const myLentings = group.simplifiedDebts.filter(d => d.to === CURRENT_USER._id);
+  // const groupActivities = DUMMY_ACTIVITIES.filter(act => act.groupId === groupId);
+  const myOwings = group && group.simplifiedDebts ? group.simplifiedDebts.filter(d => d.from === CURRENT_USER._id) : [];
+  const myLentings = group && group.simplifiedDebts ?  group.simplifiedDebts.filter(d => d.to === CURRENT_USER._id) : [];
 
   const totalOwe = myOwings.reduce((acc, curr) => acc + curr.amount, 0);
   const totalOwed = myLentings.reduce((acc, curr) => acc + curr.amount, 0);
@@ -38,7 +116,7 @@ const GroupPage = () => {
           <h1 className="text-2xl font-bold text-gray-900 leading-tight">{group.groupTitle}</h1>
           <div className="flex items-center gap-3 mt-1 text-sm text-gray-500">
              <span className="flex items-center gap-1">
-               <Users size={14} /> {group.members.length} members
+               <Users size={14} /> {group.members ? group.members.length : 'lauda'} members
              </span>
              <span>•</span>
              <span className="flex items-center gap-1">
@@ -49,6 +127,22 @@ const GroupPage = () => {
         
         <div className="flex gap-2">
           {/* Header Actions */}
+          <button 
+             onClick={handleLeaveGroup}
+             className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+             title="Leave Group"
+           >
+             <Trash2 size={20} />
+           </button>
+
+          <button 
+             onClick={handleInviteMember}
+             className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+             title="Copy Invite Link"
+          >
+            <Link size={20} />
+          </button>
+          
           <button className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
             <UserPlus size={20} />
           </button>

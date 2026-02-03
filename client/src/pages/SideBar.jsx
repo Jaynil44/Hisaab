@@ -1,5 +1,8 @@
 import React from 'react';
 import { Plus, Users, Settings } from 'lucide-react'; 
+// import axios from 'axios';
+// import { useAppContext } from '@/context/AuthContext';
+
 
 const Sidebar = ({ groups, selectedGroupId, onSelectGroup, onCreateGroup }) => {
   

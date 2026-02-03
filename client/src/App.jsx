@@ -1,4 +1,5 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Routes, Route } from "react-router-dom";
+import JoinGroup from "./pages/JoinGroup";
 import { useUser } from "@clerk/clerk-react";
 import { ArrowRight, CheckCircle, Shield, Zap } from "lucide-react"; // Install lucide-react if you haven't
 import Navbar from "./components/Navbar";

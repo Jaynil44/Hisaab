@@ -14,6 +14,7 @@ import { AppContextProvider } from './context/AuthContext'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
 import WelcomeScreen from './pages/WelcRightPage'
+import JoinGroup from './pages/JoinGroup'
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
 if (!PUBLISHABLE_KEY) {
@@ -26,20 +27,17 @@ const router = createBrowserRouter(
       
         <Route index element={<App />} />
 
+        <Route path='join/:inviteCode' element={<JoinGroup/>}/>
         <Route path='sign-in' element={<SignInPage/>}/>
         <Route path='sign-up' element={<SignUpPage/>}/>
         <Route path="dashboard" element={<Dashboard />}>
           
           <Route index element={<WelcomeScreen />} />
-          
           <Route path=":groupId" element={<GroupPage />} />
-          {/* inside add expense there will be conditional rendering, manual or image upload, 
-          according to which conditional page will be rendered */}
           <Route path=':groupId/add_expense' element={<AddExpense/>}/>
           <Route path=':groupId/group_chat' element={<GroupChat/>}/>
 
         </Route>
-
         <Route path='my-activity' element={<MyActivity/>}/>
       </Route>        
     )

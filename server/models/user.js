@@ -1,7 +1,7 @@
 import mongoose from 'mongoose'
 //redundant
 const userSchema = new mongoose.Schema({
-    clerkId : {//clerk id
+    _id : {//clerk id
         type : String,
         required : true
     }, 
@@ -16,8 +16,9 @@ const userSchema = new mongoose.Schema({
     thumbnailUrl : {
         type : String,
         // required : true
-    }
-}, {timestamps : true});
+    }, 
+    
+},{_id : false} ,{timestamps : true});
 
 const User = mongoose.model('User', userSchema);
 

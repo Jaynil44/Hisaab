@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { nanoid } from 'nanoid';
 
 const debtSchema = new mongoose.Schema({
     from : {
@@ -33,7 +34,13 @@ const groupSchema =new mongoose.Schema({
         type : String, 
         required : true
     }, 
-    simplifiedDebts : [debtSchema]
+    simplifiedDebts : [debtSchema], 
+    inviteCode : {
+        type : String, 
+        required : true, 
+        unique : true, 
+        default : () => nanoid(14)
+    }
 }, {timestamps : true});
 
 const Group = mongoose.model('Group', groupSchema);

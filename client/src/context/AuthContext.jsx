@@ -1,8 +1,12 @@
 import { createContext, useContext, useEffect, useState } from "react";
-
+import {useAuth} from '@clerk/clerk-react'
 const AppContext = createContext();
 
 export const AppContextProvider = ({ children }) => {
+    const {getToken} = useAuth();
+
+    const backendUrl = import.meta.env.VITE_BACKEND_URL;
+    console.log('backend url : ' , backendUrl);
     const [theme, setTheme] = useState(() => {
         return localStorage.getItem("theme") || "light";
     });
@@ -27,7 +31,9 @@ export const AppContextProvider = ({ children }) => {
 
     const value = {
         theme,
-        toggleTheme
+        toggleTheme, 
+        getToken, 
+        backendUrl
     };
     
     return(
