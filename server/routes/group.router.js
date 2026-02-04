@@ -5,11 +5,11 @@ import protectRoute from '../middlewares/authBypass.js';
 const groupRouter = experss.Router();
 
 groupRouter.use(protectRoute);
-groupRouter.get('/invite/:inviteCode', getGroupByInviteCode);
-groupRouter.post('/join', joinGroupViaInvite);
-groupRouter.post('/create', createGroup);
-groupRouter.get('/my-groups', getMyGroups);
-groupRouter.get('/:groupId', getGroupById);
+groupRouter.get('/invite/:inviteCode', getGroupByInviteCode);//used
+groupRouter.post('/join', joinGroupViaInvite);//used
+groupRouter.post('/create', createGroup);//used
+groupRouter.get('/my-groups', getMyGroups);//used
+groupRouter.get('/:groupId', getGroupById);//used
 groupRouter.patch('/remove-member', removeMemberFromGroup);
 groupRouter.delete('/delete', deleteGroup);
 groupRouter.post('/leave', leaveGroup);

@@ -47,7 +47,11 @@ const createExpense = async (req, res) => {
             splitSum += split.amount;
         }
 
-        if (splitSum !== totalAmount) {
+        if (Math.abs(splitSum - totalAmount) > 1) {
+            //in this case right now i am allowing error of <= 1
+            // but in real systems they deal in smaller units (ie. paise)
+            //so there is no error
+            //if 1000 then do 333.33 each and randomly add 0.01 to one of them
             return res.status(400).json({
                 success: false,
                 message: 'Split amounts do not sum to total amount'

@@ -81,7 +81,7 @@ const GroupPage = ({fetchUserGroups}) => {
     
     const inviteLink = `${window.location.origin}/join/${group.inviteCode}`;
     navigator.clipboard.writeText(inviteLink);
-    alert("Invite link copied to clipboard!");
+    alert("Invite link copied to clipboard!, send it to your friends to join the group");//this should be toast notification
   }
 
   useEffect(() => {
@@ -97,8 +97,6 @@ const GroupPage = ({fetchUserGroups}) => {
 
   const CURRENCY = group.currency;
 
-  // Filter Data
-  // const groupActivities = DUMMY_ACTIVITIES.filter(act => act.groupId === groupId);
   const myOwings = group && group.simplifiedDebts ? group.simplifiedDebts.filter(d => d.from === CURRENT_USER._id) : [];
   const myLentings = group && group.simplifiedDebts ?  group.simplifiedDebts.filter(d => d.to === CURRENT_USER._id) : [];
 
@@ -116,7 +114,7 @@ const GroupPage = ({fetchUserGroups}) => {
           <h1 className="text-2xl font-bold text-gray-900 leading-tight">{group.groupTitle}</h1>
           <div className="flex items-center gap-3 mt-1 text-sm text-gray-500">
              <span className="flex items-center gap-1">
-               <Users size={14} /> {group.members ? group.members.length : 'lauda'} members
+               <Users size={14} /> {group?.members?.length} members
              </span>
              <span>•</span>
              <span className="flex items-center gap-1">
@@ -140,12 +138,9 @@ const GroupPage = ({fetchUserGroups}) => {
              className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
              title="Copy Invite Link"
           >
-            <Link size={20} />
-          </button>
-          
-          <button className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
             <UserPlus size={20} />
           </button>
+          
           <button className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
             <MoreVertical size={20} />
           </button>

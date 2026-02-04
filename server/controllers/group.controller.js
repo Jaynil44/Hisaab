@@ -3,7 +3,7 @@ import Expense from '../models/Expense.model.js'
 const createGroup = async (req, res) => {
     try {
         const { groupTitle, currency } = req.body;
-        const { userId } = req.auth();
+        const { userId } = req.auth;
         if (!groupTitle || !currency) {
             return res.status(400).json({
                 success: false,
@@ -32,7 +32,7 @@ const createGroup = async (req, res) => {
 
 const getMyGroups = async (req, res) => {
     try {
-        const { userId } = req.auth();
+        const { userId } = req.auth;
         const myGroups = await Group.find({ members: userId });
         return res.status(200).json({
             success: true,
@@ -140,7 +140,7 @@ const leaveGroup = async (req, res) => {
 
 const deleteGroup = async (req, res) => {
     try {
-        const { userId } = req.auth();
+        const { userId } = req.auth;
         const { groupId } = req.body;
         const currGrp = await Group.findOne({
             _id: groupId,

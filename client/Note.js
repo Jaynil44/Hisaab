@@ -2,7 +2,7 @@
 
 // 2)understand the localhost saving part in the context file
 
-//3) add member flow remaining
+//3) add member flow remaining => done
 
 // 4)email(at the month end and on the demand of user to send reminder to pay) 
 
@@ -10,6 +10,4 @@
 
 //6) add a notification bar on the navbar (for chat or remainder)
 
-//have to createe user schema and webhook for clerk
-
-//add toast for notification 
+// 7) in group page create recent activity, => 2 tabs (recent expenses, recent settlements)

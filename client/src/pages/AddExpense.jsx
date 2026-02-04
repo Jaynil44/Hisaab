@@ -1,17 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Camera, Upload, X, Check, Search, Plus, Trash2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-
-// --- MOCK DATA (Replace with your actual context/props) ---
-const GROUP_MEMBERS = [
-  { id: 'u1', name: 'Alice', avatar: 'https://i.pravatar.cc/150?u=a' },
-  { id: 'u2', name: 'Bob', avatar: 'https://i.pravatar.cc/150?u=b' },
-  { id: 'u3', name: 'Charlie', avatar: 'https://i.pravatar.cc/150?u=c' },
-  { id: 'u4', name: 'David', avatar: 'https://i.pravatar.cc/150?u=d' },
-];
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAppContext } from '../context/AuthContext';
+import axios from 'axios';
 
 const AddExpensePage = ({  onSubmit }) => {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
   const [mode, setMode] = useState('MANUAL'); 
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -20,18 +14,21 @@ const AddExpensePage = ({  onSubmit }) => {
   const [payerId, setPayerId] = useState(''); 
   const [payerSearch, setPayerSearch] = useState('');
   const [showPayerOptions, setShowPayerOptions] = useState(false);
+  const [groupMembers, setGroupMembers] = useState([]); 
 
   // --- ITEMS STATE ---
+  // --- ITEMS STATE ---
   const [items, setItems] = useState([
-    { id: 123, name: 'Total Expense', price: 0, quantity: 1, splitDetails: {} } 
+    { id: 123, name: 'Expense', price: 0, quantity: 1, splitDetails: {} } 
   ]);
+  const [imageUrl, setImageUrl] = useState(''); // Store uploaded image URL
 
   // --- HELPER: Payer Search Filter ---
   const filteredMembers = useMemo(() => {
-    return GROUP_MEMBERS.filter(m => 
+    return groupMembers.filter(m => 
       m.name.toLowerCase().includes(payerSearch.toLowerCase())
     );
-  }, [payerSearch]);
+  }, [payerSearch, groupMembers]);
 
   const handlePayerSelect = (member) => {
     setPayerId(member.id);
@@ -46,44 +43,85 @@ const AddExpensePage = ({  onSubmit }) => {
 
     setIsProcessing(true);
     
-    // SIMULATING YOUR BACKEND API CALL
-    setTimeout(() => {
-      const mockBackendResponse = {
-        groupId: 'g1',
-        imageUrl: URL.createObjectURL(file),
-        uploadedBy: 'u1',
-        paidBy: 'u1', 
-        totalAmount: 1250,
-        items: [
-           { name: 'Paneer Butter Masala', price: 450, quantity: 1 },
-           { name: 'Garlic Naan', price: 50, quantity: 4 }, 
-           { name: 'Jeera Rice', price: 150, quantity: 1 },
-           { name: 'Soft Drinks', price: 150, quantity: 3 }
-        ]
-      };
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('groupId', groupId);
+      formData.append('paidBy', payerId || (groupMembers[0]?.id)); // Default to first member if none selected
 
-      setDescription('Bill Scan ' + new Date().toLocaleDateString());
-      
-      const payer = GROUP_MEMBERS.find(m => m.id === mockBackendResponse.paidBy);
-      if (payer) {
-        setPayerId(payer.id);
-        setPayerSearch(payer.name);
+      const token = await getToken();
+      const { data } = await axios.post(
+        `${backendUrl}/api/bill/upload-bill`,
+        formData,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      if (data.success) {
+        const { items: extractedItems, imageUrl: uploadedUrl, totalAmount, paidBy } = data.response;
+        
+        setImageUrl(uploadedUrl);
+        setDescription('Bill Scan ' + new Date().toLocaleDateString());
+        
+        // Update Payer if returned (though we sent it, might be good to confirm)
+        if (paidBy) {
+            const payer = groupMembers.find(m => m.id === paidBy);
+            if (payer) {
+                setPayerId(payer.id);
+                setPayerSearch(payer.name);
+            }
+        }
+
+        // Map extracted items
+        const mappedItems = extractedItems.map((item, index) => ({
+          id: `ocr_${index}_${Date.now()}`,
+          name: item.itemName,
+          price: item.itemPrice,
+          quantity: item.quantity || 1, 
+          splitType: 'EQUAL', 
+          shares: groupMembers.reduce((acc, m) => ({...acc, [m.id]: true}), {}) // Default: All split equal
+        }));
+        
+        setItems(mappedItems);
       }
-
-      const mappedItems = mockBackendResponse.items.map((item, index) => ({
-        id: `ocr_${index}_${Date.now()}`,
-        name: item.name,
-        price: item.price,
-        quantity: item.quantity || 1, 
-        splitType: 'EQUAL', 
-        shares: GROUP_MEMBERS.reduce((acc, m) => ({...acc, [m.id]: true}), {}) 
-      }));
-
-      setItems(mappedItems);
-      setIsProcessing(false);
-    }, 1500);
+    } catch (error) {
+       console.error("Error uploading bill:", error);
+       alert("Failed to process bill. Please try again.");
+    } finally {
+       setIsProcessing(false);
+    }
   };
 
+  const {groupId} = useParams();
+  const {getToken, backendUrl} = useAppContext();
+  
+  const getGroupMembers = async () => {
+    try {
+      const token = await getToken();
+
+      const {data} = await axios.get(
+        `${backendUrl}/api/group/${groupId}`,
+        {headers: {Authorization: `Bearer ${token}`}}
+      )
+
+      if(data.success && data.group.members.length > 0){
+
+        const usersResp = await axios.post(
+            `${backendUrl}/api/user/batch`,
+            { userIds: data.group.members },
+          );
+        
+        if(usersResp.data.success){
+            setGroupMembers(usersResp.data.users);
+        }
+      }
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  useEffect(() => {
+    getGroupMembers();
+  }, []);
   // --- LOGIC: Item Management ---
   const updateItem = (id, field, value) => {
     setItems(prev => prev.map(item => 
@@ -102,33 +140,127 @@ const AddExpensePage = ({  onSubmit }) => {
       price: 0,
       quantity: 1, 
       splitType: 'EQUAL',
-      shares: GROUP_MEMBERS.reduce((acc, m) => ({...acc, [m.id]: true}), {})
+      shares: groupMembers.reduce((acc, m) => ({...acc, [m.id]: true}), {})
     }]);
   };
 
   // Helper for Total Calculation
   const getRowTotal = (item) => (Number(item.price) || 0) * (Number(item.quantity) || 1);
 
+  // --- LOGIC: Split Calculation Helper ---
+  const calculateItemSplits = (item) => {
+    const totalItemPrice = getRowTotal(item);
+    const splits = [];
+
+    if (item.splitType === 'EQUAL') {
+      // Find selected users
+      const selectedUserIds = Object.keys(item.shares).filter(uid => item.shares[uid]);
+      const count = selectedUserIds.length;
+      if (count === 0) return []; // No one selected
+
+      const splitAmount = Math.round((totalItemPrice / count) * 100) / 100; // Round to 2 decimals
+      // Note: Rounding might cause slight mismatch with total, backend validates sum. 
+      // Ideally distribute remainder, but for now simple division.
+      
+      selectedUserIds.forEach(userId => {
+        splits.push({ userId, amount: splitAmount });
+      });
+    } else {
+      // UNEQUAL
+      Object.keys(item.shares).forEach(userId => {
+        const amount = parseFloat(item.shares[userId]) || 0;
+        if (amount > 0) {
+            splits.push({ userId, amount });
+        }
+      });
+    }
+    return splits;
+  };
+
   // --- LOGIC: Final Submission ---
-  const handleVerifyAndSubmit = () => {
-    const finalPayload = {
-      description,
-      payerId,
-      totalAmount: items.reduce((sum, item) => sum + getRowTotal(item), 0),
-      items: items.map(item => ({
-        name: item.name,
-        price: Number(item.price),
-        quantity: Number(item.quantity),
-        splitType: item.splitType, 
-        finalShares: item.splitType === 'EQUAL' 
-          ? Object.keys(item.shares).filter(uid => item.shares[uid]) 
-          : item.shares 
-      }))
-    };
-    
-    console.log("SENDING TO BACKEND:", finalPayload);
-    alert("Expense Verified! Check console for payload.");
-    if(onSubmit) onSubmit(finalPayload);
+  const handleVerifyAndSubmit = async () => {
+    if(!payerId) { alert("Please select a payer"); return; }
+    if(!description) { alert("Please enter a description"); return; }
+
+    try {
+        const token = await getToken();
+        // Calculate splits for all items first
+        const processedItems = items.map(item => ({
+            ...item,
+            calculatedSplits: calculateItemSplits(item)
+        }));
+
+        // --- SCENARIO A: MANUAL MODE (Single Expense) ---
+        if (mode === 'MANUAL') {
+            const item = processedItems[0]; // Take first item
+            const totalAmount = getRowTotal(item);
+            
+            // Validate Splits Sum matches Total (Frontend Check)
+            const splitSum = item.calculatedSplits.reduce((acc, curr) => acc + curr.amount, 0);
+            if (Math.abs(splitSum - totalAmount) > 1) { // 1 tolerance for rounding
+                alert(`Splits mismatch for ${item.name || 'Expense'}. Total: ${totalAmount}, Splits: ${splitSum}`);
+                return;
+            }
+
+            const payload = {
+                groupId,
+                description,
+                totalAmount,
+                splits: item.calculatedSplits
+            };
+           console.log("Manual Payload:", payload);
+
+            const { data } = await axios.post(
+                `${backendUrl}/api/expense/create-expense`, // Note: Check route path match
+                payload,
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+
+            if (data.success) {
+                alert("Expense Added Successfully!");
+                navigate(-1);
+            }
+
+        } else {
+            // --- SCENARIO B: UPLOAD MODE (Bill + Multi Items) ---
+            // Need to map to structure expected by /api/bill/save-bill
+            // Expected: { imageUrl, groupId, items: [{itemName, amount, splits:[]}], paidBy, totalAmount, description }
+            
+            const billItems = processedItems.map(item => ({
+                itemName: item.name,
+                amount: getRowTotal(item),
+                splits: item.calculatedSplits // Array of {userId, amount}
+            }));
+
+            const grandTotal = billItems.reduce((acc, item) => acc + item.amount, 0);
+
+            const payload = {
+                imageUrl, // Must be set from upload step
+                groupId,
+                description,
+                paidBy: payerId,
+                totalAmount: grandTotal,
+                items: billItems
+            };
+
+            //console.log("Bill Payload:", payload);
+            
+            const { data } = await axios.post(
+                `${backendUrl}/api/bill/save-bill`,
+                payload,
+                 { headers: { Authorization: `Bearer ${token}` } }
+            );
+
+             if (data.success) {
+                alert("Bill Saved Successfully!");
+                navigate(-1);
+            }
+        }
+
+    } catch (error) {
+        console.error("Submission Error:", error);
+        alert(error.response?.data?.message || "Error submitting expense");
+    }
   };
 
   const renderSplitControls = (item) => (
@@ -149,7 +281,7 @@ const AddExpensePage = ({  onSubmit }) => {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-40 overflow-y-auto">
-        {GROUP_MEMBERS.map(member => (
+        {groupMembers.map(member => (
           <div key={member.id} className="flex items-center justify-between p-2 bg-white border rounded">
             <span className="flex items-center gap-2 truncate">
               <img src={member.avatar} alt="" className="w-5 h-5 rounded-full" />
@@ -219,7 +351,7 @@ const AddExpensePage = ({  onSubmit }) => {
             <div className="flex p-1 bg-white border border-gray-200 rounded-lg w-full max-w-sm mx-auto shadow-sm">
             <button 
                 className={`flex-1 py-2 rounded-md text-sm font-medium transition-all ${mode === 'MANUAL' ? 'bg-gray-100 text-blue-700 shadow-inner' : 'text-gray-500 hover:text-gray-700'}`}
-                onClick={() => { setMode('MANUAL'); setItems([{ id: Date.now(), name: 'Total', price: 0, quantity: 1, splitType: 'EQUAL' }]); }}
+                onClick={() => { setMode('MANUAL'); setItems([{ id: Date.now(), name: 'Expense', price: 0, quantity: 1, splitType: 'EQUAL' }]); }}
             >
                 Manual Entry
             </button>

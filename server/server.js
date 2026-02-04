@@ -10,6 +10,7 @@ import billRouter from './routes/bill.router.js';
 import {app, httpServer, io} from './socket/socket.js';
 import { messageRouter } from './routes/message.router.js';
 import { clerkWebHooks } from './Webhooks/clerkWebhook.js';
+import userRouter from './routes/user.router.js';
 
 dotenv.config();
 await connectDB();
@@ -30,6 +31,7 @@ app.use('/api/expense', expenseRouter);
 app.use('/api/settle', settleRouter);
 app.use('/api/bill', billRouter);
 app.use('/api/message', messageRouter);
+app.use('/api/user', userRouter);
 app.post('/clerk', clerkWebHooks);//configuration remaining
 
 
