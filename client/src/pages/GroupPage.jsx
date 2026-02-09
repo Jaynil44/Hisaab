@@ -17,6 +17,7 @@ const GroupPage = ({fetchUserGroups}) => {
   const [settlementTab, setSettlementTab] = useState('owings');
   const [group, setGroup] = useState({});
   const [groupActivities, setGroupActivities] = useState([]);
+  const [memberMap, setMemberMap] = useState({});
 
   const {getToken, backendUrl} = useAppContext();
   
@@ -54,6 +55,29 @@ const GroupPage = ({fetchUserGroups}) => {
     }
   }
 
+  const fetchMemberDetails = async () => {
+    if (!group?.members || group.members.length === 0) return;
+
+    try {
+      const token = await getToken();
+      const { data } = await axios.post(
+        `${backendUrl}/api/user/batch`,
+        { userIds: group.members },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      if (data.success) {
+        const map = {};
+        data.users.forEach(u => {
+          map[u.id] = u;
+        });
+        setMemberMap(map);
+      }
+    } catch (error) {
+      console.error("Error fetching member details:", error);
+    }
+  };
+
   const handleLeaveGroup = async () => {
     if (!window.confirm("Are you sure you want to leave this group?")) {
       return;
@@ -89,16 +113,18 @@ const GroupPage = ({fetchUserGroups}) => {
   }, [groupId]);
   
   useEffect(() => {
-    console.log('my group : ', group);
-  }, [group])
+    if (group?.members?.length > 0) {
+      fetchMemberDetails();
+    }
+  }, [group]);
   
 
   if (!group) return <div className="p-10 text-center text-gray-500">Group not found</div>;
 
   const CURRENCY = group.currency;
 
-  const myOwings = group && group.simplifiedDebts ? group.simplifiedDebts.filter(d => d.from === CURRENT_USER._id) : [];
-  const myLentings = group && group.simplifiedDebts ?  group.simplifiedDebts.filter(d => d.to === CURRENT_USER._id) : [];
+  const myOwings = group && group.simplifiedDebts ? group.simplifiedDebts.filter(d => d.from === user.id) : [];
+  const myLentings = group && group.simplifiedDebts ?  group.simplifiedDebts.filter(d => d.to === user.id) : [];
 
   const totalOwe = myOwings.reduce((acc, curr) => acc + curr.amount, 0);
   const totalOwed = myLentings.reduce((acc, curr) => acc + curr.amount, 0);
@@ -225,8 +251,13 @@ const GroupPage = ({fetchUserGroups}) => {
                    {myOwings.map((debt, index) => (
                      <div key={index} className="p-4 flex items-center justify-between hover:bg-orange-50/30 transition-colors">
                         <div className="flex items-center gap-3">
-                           <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-700 font-bold text-sm">{debt.to.charAt(0).toUpperCase()}</div>
-                           <div><p className="text-sm font-medium text-gray-900">Pay {debt.to}</p><p className="text-xs text-orange-500 font-medium">Due: {CURRENCY}{debt.amount}</p></div>
+                           <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-700 font-bold text-sm">
+                             {memberMap[debt.to]?.avatar ? <img src={memberMap[debt.to].avatar} alt="" className="w-full h-full rounded-full object-cover" /> : (memberMap[debt.to]?.name?.charAt(0).toUpperCase() || debt.to.charAt(0).toUpperCase())}
+                           </div>
+                           <div>
+                             <p className="text-sm font-medium text-gray-900">Pay {memberMap[debt.to]?.name || debt.to}</p>
+                             <p className="text-xs text-orange-500 font-medium">Due: {CURRENCY}{debt.amount}</p>
+                           </div>
                         </div>
                         <button className="px-4 py-1.5 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition-colors shadow-sm flex items-center gap-1"><Wallet size={12} /> Settle</button>
                      </div>
@@ -239,8 +270,13 @@ const GroupPage = ({fetchUserGroups}) => {
                    {myLentings.map((debt, index) => (
                      <div key={index} className="p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors">
                         <div className="flex items-center gap-3">
-                           <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold text-sm">{debt.from.charAt(0).toUpperCase()}</div>
-                           <div><p className="text-sm font-medium text-gray-900">{debt.from} owes you</p><p className="text-xs text-green-600 font-medium">Pending: {CURRENCY}{debt.amount}</p></div>
+                           <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold text-sm">
+                             {memberMap[debt.from]?.avatar ? <img src={memberMap[debt.from].avatar} alt="" className="w-full h-full rounded-full object-cover" /> : (memberMap[debt.from]?.name?.charAt(0).toUpperCase() || debt.from.charAt(0).toUpperCase())}
+                           </div>
+                           <div>
+                             <p className="text-sm font-medium text-gray-900">{memberMap[debt.from]?.name || debt.from} owes you</p>
+                             <p className="text-xs text-green-600 font-medium">Pending: {CURRENCY}{debt.amount}</p>
+                           </div>
                         </div>
                         <div className="flex items-center gap-1 text-xs font-medium text-gray-400 bg-gray-100 px-3 py-1.5 rounded-lg"><Bell size={12} /> Pending</div>
                      </div>

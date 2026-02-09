@@ -98,13 +98,12 @@ class maxHeap{
 }
 
 const simplifyDebt = async (groupId) => {
-    // logic here!!
-    //check this once more!!
     try {
         const netBalance = await calculateNetBalance(groupId);
 
         const posPq = new maxHeap();
         const negPq = new maxHeap();
+
         for(const key in netBalance){
             if(netBalance[key] < 0){
                 negPq.push(key, -netBalance[key]);
@@ -115,30 +114,27 @@ const simplifyDebt = async (groupId) => {
         }
 
         let newDebts = [];
-        while(posPq.size() > 0){
+        while((posPq.size() > 0) && (negPq.size() > 0)){
             let posPeak = posPq.pop();
+            let negPeak = negPq.pop();
 
-            let negTotal = 0;
-            while(negTotal < posPeak.val){
-                let negPeak = negPeak.pop();
-                if(negPeak.val + negTotal < posPeak.val){
-                    negTotal += negPeak.val;
-                    newDebts.push({
-                        from : negPeak.key, 
-                        to : posPeak.key, 
-                        amount : negPeak.val
-                    })
+            if(posPeak.val >= negPeak.val){
+                newDebts.push({
+                    from : negPeak.key, 
+                    to : posPeak.key, 
+                    amount : negPeak.val
+                })
+                if(posPeak.val > negPeak.val){
+                    posPq.push(posPeak.key, posPeak.val - negPeak.val);
                 }
-                else{
-                    newDebts.push({
-                        from : negPeak.key, 
-                        to : posPeak.key, 
-                        amount : (posPeak.val - negPeak.val)
-                    })
-                    if(negPeak.val + negTotal != posPeak.val){
-                        negPq.push(negPeak.key, negPeak.val - (posPeak.val - negPeak.val));
-                    }
-                }
+            }
+            else if(posPeak.val < negPeak.val){
+                newDebts.push({
+                    from : negPeak.key, 
+                    to : posPeak.key, 
+                    amount : posPeak.val
+                })
+                negPq.push(negPeak.key, negPeak.val - posPeak.val);
             }
         }
         const currGrp = await Group.findById(groupId);

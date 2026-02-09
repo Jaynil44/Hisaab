@@ -149,6 +149,7 @@ const AddExpensePage = ({  onSubmit }) => {
 
   // --- LOGIC: Split Calculation Helper ---
   const calculateItemSplits = (item) => {
+    console.log("Item:", item);
     const totalItemPrice = getRowTotal(item);
     const splits = [];
 
@@ -243,7 +244,7 @@ const AddExpensePage = ({  onSubmit }) => {
                 items: billItems
             };
 
-            //console.log("Bill Payload:", payload);
+            console.log("Bill Payload:", payload);
             
             const { data } = await axios.post(
                 `${backendUrl}/api/bill/save-bill`,

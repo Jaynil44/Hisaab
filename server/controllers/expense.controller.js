@@ -76,6 +76,7 @@ const createExpense = async (req, res) => {
             expenseInst
         })
     } catch (error) {
+        console.log(error);
         return res.status(500).json({
             success : true, 
             message : error.message
