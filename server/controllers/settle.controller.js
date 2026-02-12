@@ -5,10 +5,10 @@ import simplifyDebt from "../utilities/simplifyDebtsAlgo.js";
 
 const createSettlement = async (req, res) => {
     try {
-        const {groupId, recieverId, amount} = req.body;
+        const {groupId, receiverId, amount} = req.body;
         const {userId} = req.auth();
 
-        if(!groupId || !recieverId || !amount){
+        if(!groupId || !receiverId || !amount){
             return res.status(400).json({
                 success : false, 
                 message : 'Missing required Fields'
@@ -17,7 +17,7 @@ const createSettlement = async (req, res) => {
         const currSettle = {
             groupId, 
             paidBy : userId, 
-            paidTo : recieverId, 
+            paidTo : receiverId, 
             amount
         }
 
@@ -49,8 +49,7 @@ const allSettlements = async (req, res) => {
             })
         }
         const userAllSettlements = await Settle.find({
-            groupId, 
-            paidBy : userId
+            groupId
         })
 
         return res.status(200).json({
@@ -65,7 +64,7 @@ const allSettlements = async (req, res) => {
         })
     }
 }
-
+//most prolly ill not need this below controller!
 const undoSettlement = async (req, res) => {
     try {
         const {userId} = req.auth();

@@ -4,6 +4,7 @@ import Bill from "../models/Bill.model.js";
 import Expense from "../models/Expense.model.js";
 import {z} from 'zod'
 import {zodToJsonSchema} from 'zod-to-json-schema'
+import simplifyDebt from "../utilities/simplifyDebtsAlgo.js";
 
 async function urlToPart(url, mimeType = "image/jpeg") {
     const response = await fetch(url);
@@ -57,7 +58,7 @@ const billToResponse = async (req, res) => {
     try {
         const localFilePath = req.file.path;
         const { groupId, paidBy } = req.body;
-        const uploadedBy = req.auth.userId;
+        const uploadedBy = req.auth().userId;
 
         if(!localFilePath){
             return res.status(404).json({
@@ -110,7 +111,7 @@ const billToResponse = async (req, res) => {
 
 const uploadBill = async (req, res) => {
     try {
-        const {userId} = req.auth;
+        const {userId} = req.auth();
         const {imageUrl, groupId, items, paidBy, totalAmount, description} = req.body;
         //uploaded by == userId
         // upload to bill and expense doc
@@ -142,6 +143,8 @@ const uploadBill = async (req, res) => {
             splitsArr.push({userId : key, amount : expenseMap[key]});
         }
 
+        // console.log(splitsArr);
+
         const expenseUpload = await Expense.create({
             groupId, 
             paidBy, 
@@ -149,6 +152,8 @@ const uploadBill = async (req, res) => {
             totalAmount, 
             splits : splitsArr
         })
+        
+        await simplifyDebt(groupId);//call this algo everytime an expense is added || settlement is done
 
         return res.status(200).json({
             success : true, 

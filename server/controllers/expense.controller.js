@@ -6,9 +6,9 @@ import simplifyDebt from "../utilities/simplifyDebtsAlgo.js";
 const createExpense = async (req, res) => {
     try {
         const {userId} = req.auth();
-        const {groupId, description, totalAmount, splits} = req.body;
+        const {paidBy, groupId, description, totalAmount, splits} = req.body;
 
-        if (!groupId || !description || !totalAmount || !splits) {
+        if (!paidBy || !groupId || !description || !totalAmount || !splits) {
             return res.status(400).json({
                 success: false,
                 message: 'Missing required fields'
@@ -16,9 +16,9 @@ const createExpense = async (req, res) => {
         }
         
         const currGrp = await Group.findOne({
-            _id : groupId, 
-            members : userId
-        })
+            _id: groupId,
+            members: { $all: [userId, paidBy] }
+        });
 
         if(!currGrp){
             return res.status(400).json({
@@ -59,7 +59,7 @@ const createExpense = async (req, res) => {
         }
 
         const currExpense = {
-            paidBy : userId, 
+            paidBy,
             description, 
             groupId, 
             totalAmount, 
@@ -87,11 +87,10 @@ const createExpense = async (req, res) => {
 // Get all expenses of a group
 const getGroupExpenses = async (req, res) => {
     try {
-        const {groupId} = req.body;
+        const {groupId} = req.params;
         const {userId} = req.auth(); // only members can check expenses of a group
         //thats why i have to all below things
-
-        const currGroup = await Expense.findOne({
+        const currGroup = await Group.findOne({
             _id : groupId, 
             members : userId
         })
@@ -157,7 +156,8 @@ const getExpenseById = async (req, res) => {
     }
 };
 
-// Update an expense (IMP!!) -> gemini(but simple)
+//check!
+//am not gonna use  this chill!! (just coded fot the future use if any.)
 const updateExpense = async (req, res) => {
     try {
         const {expenseId, updatedExpense} = req.body;

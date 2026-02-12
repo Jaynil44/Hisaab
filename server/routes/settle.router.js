@@ -7,6 +7,7 @@ const settleRouter = express.Router();
 settleRouter.use(protectRoute);
 settleRouter.post('/create-settlement', userInGroup, createSettlement);
 settleRouter.get('/all-settlements/:groupId', userInGroup, allSettlements);
+//i dont think ill need this below controller!!
 settleRouter.delete('/undo-settlement/:settleId', undoSettlement);//there will be undo button in settlement history
                                             //  click it to cancle the settlement.
 

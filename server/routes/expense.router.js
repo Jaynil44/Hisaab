@@ -16,7 +16,7 @@ const expenseRouter = express.Router();
 expenseRouter.use(protectRoute);
 
 expenseRouter.post('/create-expense', userInGroup, createExpense);
-expenseRouter.get('/group-expenses', userInGroup, getGroupExpenses);
+expenseRouter.get('/group-expenses/:groupId', userInGroup, getGroupExpenses);
 expenseRouter.get('/:id', userInGroup, getExpenseById);
 expenseRouter.patch('/update-expense', userInGroup, updateExpense);
 expenseRouter.delete('/delete-expense', userInGroup, deleteExpense);

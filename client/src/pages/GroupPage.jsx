@@ -2,11 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom'; 
 import { 
   Users, Receipt, MoreVertical, DollarSign, UserPlus, 
-  ArrowUpRight, ArrowDownLeft, Wallet, Bell, MessageSquare, Trash2, Link
+  ArrowUpRight, ArrowDownLeft, Wallet, Bell, MessageSquare, Trash2, Link, Check
 } from 'lucide-react';
 import { useUser } from "@clerk/clerk-react";
 
-import { DUMMY_GROUPS, DUMMY_ACTIVITIES, CURRENT_USER } from '../assets/dummy';
 import { useAppContext } from '../context/AuthContext';
 import axios from 'axios';
 
@@ -16,7 +15,10 @@ const GroupPage = ({fetchUserGroups}) => {
   const { user } = useUser(); 
   const [settlementTab, setSettlementTab] = useState('owings');
   const [group, setGroup] = useState({});
-  const [groupActivities, setGroupActivities] = useState([]);
+  // Activity States
+  const [activityTab, setActivityTab] = useState('expenses');
+  const [recentExpenses, setRecentExpenses] = useState([]);
+  const [recentSettlements, setRecentSettlements] = useState([]);
   const [memberMap, setMemberMap] = useState({});
 
   const {getToken, backendUrl} = useAppContext();
@@ -41,17 +43,31 @@ const GroupPage = ({fetchUserGroups}) => {
   const getRecentActivities = async () => {
     const token = await getToken();
     try {
-      const {data} = await axios.get(
-        `${backendUrl}/api/group/${groupId}/recent-activity`, 
-        {headers : {Authorization : `Bearer ${token}`}}
-      )
+      const [expensesRes, settlementsRes] = await Promise.all([
+        axios.get(`${backendUrl}/api/expense/group-expenses/${groupId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        }),
+        axios.get(`${backendUrl}/api/settle/all-settlements/${groupId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+      ]);
 
-      if(data.success){
-        setGroupActivities(data.activityStream);
+      if (expensesRes.data.success) {
+        // Sort expenses by createdAt desc
+        const sortedExpenses = expensesRes.data.groupAllExpenses.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        console.log('expenses : => ', expensesRes.data.groupAllExpenses);
+        setRecentExpenses(sortedExpenses);
       }
+
+      if (settlementsRes.data.success) {
+        // Sort settlements by createdAt desc
+        const sortedSettlements = settlementsRes.data.userAllSettlements.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        console.log('settlements : => ', settlementsRes.data.userAllSettlements);
+        setRecentSettlements(sortedSettlements);
+      }
+
     } catch (error) {
-      //display error here with toast
-      console.log('error while fetching recent activities : => ', error);
+      console.log('error while fetching activities:', error);
     }
   }
 
@@ -78,6 +94,30 @@ const GroupPage = ({fetchUserGroups}) => {
     }
   };
 
+  const handleSettle = async (receiverId, amount) => {
+    if(!window.confirm(`Are you sure you want to settle ${CURRENCY}${amount}?`)) return;
+
+    try {
+        const token = await getToken();
+        // Endpoint: /api/settle/create-settlement
+        // Body: { groupId, receiverId, amount }
+        const { data } = await axios.post(
+            `${backendUrl}/api/settle/create-settlement`,
+            { groupId, receiverId, amount }, 
+            { headers: { Authorization: `Bearer ${token}` } }
+        );
+
+        if (data.success) {
+            alert('Settlement successful!');
+            fetchCurrentGroup();      // Refresh debts
+            getRecentActivities();    // Refresh feed
+        }
+    } catch (error) {
+        console.error("Settlement Error:", error);
+        alert(error.response?.data?.message || "Settlement failed");
+    }
+  };
+
   const handleLeaveGroup = async () => {
     if (!window.confirm("Are you sure you want to leave this group?")) {
       return;
@@ -100,6 +140,9 @@ const GroupPage = ({fetchUserGroups}) => {
     }
   };
 
+
+
+
   const handleInviteMember = () => {
     if (!group.inviteCode) return alert("No invite code found!");
     
@@ -110,6 +153,7 @@ const GroupPage = ({fetchUserGroups}) => {
 
   useEffect(() => {
     fetchCurrentGroup();
+    getRecentActivities();
   }, [groupId]);
   
   useEffect(() => {
@@ -189,7 +233,7 @@ const GroupPage = ({fetchUserGroups}) => {
              <div className="z-10">
                <p className="text-white/80 font-medium text-sm uppercase tracking-wide">My Net Position</p>
                <div className="flex items-baseline gap-1 mt-1">
-                 <span className="text-3xl font-bold">{CURRENCY}{Math.abs(netAmount)}</span>
+                 <span className="text-3xl font-bold">{CURRENCY}{Math.abs(netAmount).toFixed(2)}</span>
                  <span className="text-sm font-medium opacity-90">
                    {netStatus === 'owed' ? 'to receive' : 'to pay'}
                  </span>
@@ -235,37 +279,23 @@ const GroupPage = ({fetchUserGroups}) => {
           
           {/* B1. SETTLEMENTS */}
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col h-[350px]">
-             <div className="flex border-b border-gray-100">
-               <button onClick={() => setSettlementTab('owings')} className={`flex-1 py-4 text-sm font-semibold transition-colors relative ${settlementTab === 'owings' ? 'text-orange-600 bg-orange-50/50' : 'text-gray-500 hover:bg-gray-50'}`}>
-                 My Owings
-                 {settlementTab === 'owings' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-orange-500"></span>}
-               </button>
-               <button onClick={() => setSettlementTab('lentings')} className={`flex-1 py-4 text-sm font-semibold transition-colors relative ${settlementTab === 'lentings' ? 'text-green-600 bg-green-50/50' : 'text-gray-500 hover:bg-gray-50'}`}>
-                 My Lentings
-                 {settlementTab === 'lentings' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-green-500"></span>}
-               </button>
+             
+             {/* Header */}
+             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/30">
+                <h3 className="font-bold text-gray-800">
+                    {netAmount === 0 ? "Settlements" : (netStatus === 'owed' ? "People Owe You" : "People You Owe")}
+                </h3>
+                {netAmount !== 0 && (
+                    <span className={`text-xs font-bold px-2 py-1 rounded-full ${netStatus === 'owed' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+                        {netStatus === 'owed' ? 'Incoming' : 'Outgoing'}
+                    </span>
+                )}
              </div>
+
              <div className="flex-1 overflow-y-auto divide-y divide-gray-50 custom-scrollbar">
-               {settlementTab === 'owings' && (
-                 <>
-                   {myOwings.map((debt, index) => (
-                     <div key={index} className="p-4 flex items-center justify-between hover:bg-orange-50/30 transition-colors">
-                        <div className="flex items-center gap-3">
-                           <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-700 font-bold text-sm">
-                             {memberMap[debt.to]?.avatar ? <img src={memberMap[debt.to].avatar} alt="" className="w-full h-full rounded-full object-cover" /> : (memberMap[debt.to]?.name?.charAt(0).toUpperCase() || debt.to.charAt(0).toUpperCase())}
-                           </div>
-                           <div>
-                             <p className="text-sm font-medium text-gray-900">Pay {memberMap[debt.to]?.name || debt.to}</p>
-                             <p className="text-xs text-orange-500 font-medium">Due: {CURRENCY}{debt.amount}</p>
-                           </div>
-                        </div>
-                        <button className="px-4 py-1.5 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition-colors shadow-sm flex items-center gap-1"><Wallet size={12} /> Settle</button>
-                     </div>
-                   ))}
-                   {myOwings.length === 0 && <div className="p-8 text-center text-gray-400 text-sm">You don't owe anyone!</div>}
-                 </>
-               )}
-               {settlementTab === 'lentings' && (
+               
+               {/* SCENARIO 1: YOU ARE OWED MONEY */}
+               {netStatus === 'owed' && netAmount !== 0 && (
                  <>
                    {myLentings.map((debt, index) => (
                      <div key={index} className="p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors">
@@ -275,7 +305,7 @@ const GroupPage = ({fetchUserGroups}) => {
                            </div>
                            <div>
                              <p className="text-sm font-medium text-gray-900">{memberMap[debt.from]?.name || debt.from} owes you</p>
-                             <p className="text-xs text-green-600 font-medium">Pending: {CURRENCY}{debt.amount}</p>
+                             <p className="text-xs text-green-600 font-medium">Pending: {CURRENCY}{Number(debt.amount).toFixed(2)}</p>
                            </div>
                         </div>
                         <div className="flex items-center gap-1 text-xs font-medium text-gray-400 bg-gray-100 px-3 py-1.5 rounded-lg"><Bell size={12} /> Pending</div>
@@ -284,28 +314,167 @@ const GroupPage = ({fetchUserGroups}) => {
                    {myLentings.length === 0 && <div className="p-8 text-center text-gray-400 text-sm">No one owes you money.</div>}
                  </>
                )}
+
+               {/* SCENARIO 2: YOU OWE MONEY */}
+               {netStatus === 'owe' && netAmount !== 0 && (
+                 <>
+                   {myOwings.map((debt, index) => (
+                     <div key={index} className="p-4 flex items-center justify-between hover:bg-orange-50/30 transition-colors">
+                        <div className="flex items-center gap-3">
+                           <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-700 font-bold text-sm">
+                             {memberMap[debt.to]?.avatar ? <img src={memberMap[debt.to].avatar} alt="" className="w-full h-full rounded-full object-cover" /> : (memberMap[debt.to]?.name?.charAt(0).toUpperCase() || debt.to.charAt(0).toUpperCase())}
+                           </div>
+                           <div>
+                             <p className="text-sm font-medium text-gray-900">Pay {memberMap[debt.to]?.name || debt.to}</p>
+                             <p className="text-xs text-orange-500 font-medium">Due: {CURRENCY}{Number(debt.amount).toFixed(2)}</p>
+                           </div>
+                        </div>
+                        <button 
+                            onClick={() => handleSettle(debt.to, debt.amount)}
+                            className="px-4 py-1.5 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition-colors shadow-sm flex items-center gap-1"
+                        >
+                            <Wallet size={12} /> Settle
+                        </button>
+                     </div>
+                   ))}
+                   {myOwings.length === 0 && <div className="p-8 text-center text-gray-400 text-sm">You don't owe anyone!</div>}
+                 </>
+               )}
+
+               {/* SCENARIO 3: SETTLED UP */}
+               {netAmount === 0 && (
+                    <div className="h-full flex flex-col items-center justify-center text-gray-400 gap-3 p-8">
+                        <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center text-green-500 mb-2">
+                             <Check size={32} />
+                        </div>
+                        <p className="text-sm font-medium text-gray-600">You are all settled up!</p>
+                        <p className="text-xs text-gray-400 max-w-[200px] text-center">No outstanding debts or credits in this group.</p>
+                    </div>
+               )}
+
              </div>
           </div>
 
           {/* B2. RECENT ACTIVITY */}
+          {/* B2. RECENT ACTIVITY */}
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col h-[350px]">
-             <div className="px-5 py-4 border-b border-gray-100"><h3 className="font-bold text-gray-800">Recent Activity</h3></div>
-             <div className="flex-1 overflow-y-auto divide-y divide-gray-100 custom-scrollbar">
-               {groupActivities.map(item => (
-                 <div key={item._id} className="p-4 flex items-center gap-4 hover:bg-gray-50/80 transition-colors">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.type === 'settlement' ? 'bg-green-100 text-green-600' : 'bg-indigo-100 text-indigo-600'}`}>
-                       {item.type === 'settlement' ? <DollarSign size={20} /> : <Receipt size={20} />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                       <p className="text-sm font-medium text-gray-900 truncate">{item.desc}</p>
-                       <div className="flex items-center gap-2 text-xs text-gray-500 mt-0.5"><span>{item.by}</span><span>•</span><span>{item.date}</span></div>
-                    </div>
-                    <div className={`text-right ${item.type === 'settlement' ? 'text-green-600' : 'text-gray-900'}`}>
-                       <span className="block font-bold text-sm">{item.type === 'settlement' ? 'Paid' : ''} {CURRENCY}{item.amount}</span>
-                    </div>
-                 </div>
-               ))}
-               {groupActivities.length === 0 && <div className="p-8 text-center text-gray-400 text-sm">No recent activity</div>}
+             
+             {/* Header with Tabs */}
+             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 className="font-bold text-gray-800">Recent Activity</h3>
+                <div className="flex bg-gray-100 rounded-lg p-1 gap-1">
+                    <button 
+                        onClick={() => setActivityTab('expenses')}
+                        className={`px-3 py-1 text-xs font-semibold rounded-md transition-all ${activityTab === 'expenses' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                    >
+                        Expenses
+                    </button>
+                    <button 
+                         onClick={() => setActivityTab('settlements')}
+                         className={`px-3 py-1 text-xs font-semibold rounded-md transition-all ${activityTab === 'settlements' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                    >
+                        Settlements
+                    </button>
+                </div>
+             </div>
+
+             {/* Content Slider */}
+             <div className="flex-1 overflow-hidden relative">
+                <div className="h-full flex gap-4 overflow-x-auto p-4 custom-scrollbar snap-x items-center">
+                    
+                    {/* EXPENSES TAB */}
+                    {activityTab === 'expenses' && (
+                        recentExpenses.length > 0 ? (
+                            recentExpenses.map(item => (
+                                <div key={item._id} className="snap-start flex-shrink-0 w-64 bg-white rounded-xl border border-gray-200 shadow-sm p-4 hover:shadow-md transition-shadow relative overflow-hidden group h-48 flex flex-col justify-between">
+                                    <div className="absolute top-0 right-0 p-2 rounded-bl-xl bg-red-50 text-red-500">
+                                        <Receipt size={16} />
+                                    </div>
+
+                                    <div>
+                                        <div className="flex items-center gap-2 mb-3">
+                                            <div className="w-8 h-8 rounded-full bg-gray-100 overflow-hidden">
+                                                 {memberMap[item.paidBy]?.avatar ? (
+                                                     <img src={memberMap[item.paidBy].avatar} alt="" className="w-full h-full object-cover" />
+                                                 ) : (
+                                                     <div className="w-full h-full flex items-center justify-center font-bold text-xs text-gray-500">
+                                                         {(memberMap[item.paidBy]?.name || 'U').charAt(0)}
+                                                     </div>
+                                                 )}
+                                            </div>
+                                            <div className="text-xs text-gray-500">
+                                                <span className="font-semibold text-gray-900 block">{memberMap[item.paidBy]?.name || 'Unknown'}</span>
+                                                <span>paid</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <h4 className="font-bold text-gray-800 line-clamp-2 leading-tight" title={item.description}>
+                                            {item.description}
+                                        </h4>
+                                    </div>
+
+                                    <div className="mt-2">
+                                        <div className="text-xl font-black text-gray-900">
+                                            {CURRENCY}{Number(item.totalAmount).toFixed(2)}
+                                        </div>
+                                        <p className="text-xs text-gray-400 mt-1">
+                                            {new Date(item.createdAt).toLocaleDateString()}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm border-2 border-dashed border-gray-100 rounded-xl m-4">No recent expenses</div>
+                        )
+                    )}
+
+                    {/* SETTLEMENTS TAB */}
+                    {activityTab === 'settlements' && (
+                         recentSettlements.length > 0 ? (
+                            recentSettlements.map(item => (
+                                <div key={item._id} className="snap-start flex-shrink-0 w-64 bg-white rounded-xl border border-gray-200 shadow-sm p-4 hover:shadow-md transition-shadow relative overflow-hidden group h-48 flex flex-col justify-between">
+                                    <div className="absolute top-0 right-0 p-2 rounded-bl-xl bg-green-50 text-green-600">
+                                        <DollarSign size={16} />
+                                    </div>
+
+                                    <div>
+                                        <div className="flex items-center gap-2 mb-3">
+                                            <div className="w-8 h-8 rounded-full bg-gray-100 overflow-hidden">
+                                                 {memberMap[item.paidBy]?.avatar ? (
+                                                     <img src={memberMap[item.paidBy].avatar} alt="" className="w-full h-full object-cover" />
+                                                 ) : (
+                                                     <div className="w-full h-full flex items-center justify-center font-bold text-xs text-gray-500">
+                                                         {(memberMap[item.paidBy]?.name || 'U').charAt(0)}
+                                                     </div>
+                                                 )}
+                                            </div>
+                                            <div className="text-xs text-gray-500">
+                                                <span className="font-semibold text-gray-900 block">{memberMap[item.paidBy]?.name || 'Unknown'}</span>
+                                                <span>paid to <span className="font-bold">{memberMap[item.paidTo]?.name || 'Unknown'}</span></span>
+                                            </div>
+                                        </div>
+                                        
+                                        <h4 className="font-bold text-gray-800">
+                                            Settlement
+                                        </h4>
+                                    </div>
+
+                                    <div className="mt-2">
+                                        <div className="text-xl font-black text-green-600">
+                                            {CURRENCY}{Number(item.amount).toFixed(2)}
+                                        </div>
+                                        <p className="text-xs text-gray-400 mt-1">
+                                            {new Date(item.createdAt).toLocaleDateString()}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm border-2 border-dashed border-gray-100 rounded-xl m-4">No recent settlements</div>
+                        )
+                    )}
+
+                </div>
              </div>
           </div>
         </div>

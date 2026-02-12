@@ -199,11 +199,12 @@ const AddExpensePage = ({  onSubmit }) => {
             // Validate Splits Sum matches Total (Frontend Check)
             const splitSum = item.calculatedSplits.reduce((acc, curr) => acc + curr.amount, 0);
             if (Math.abs(splitSum - totalAmount) > 1) { // 1 tolerance for rounding
-                alert(`Splits mismatch for ${item.name || 'Expense'}. Total: ${totalAmount}, Splits: ${splitSum}`);
+                alert(`Splits mismatch for ${item.name || 'Expense'}. Total: ${totalAmount.toFixed(2)}, Splits: ${splitSum.toFixed(2)}`);
                 return;
             }
 
             const payload = {
+                paidBy : payerId,
                 groupId,
                 description,
                 totalAmount,
