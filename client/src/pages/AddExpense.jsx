@@ -149,7 +149,7 @@ const AddExpensePage = ({  onSubmit }) => {
 
   // --- LOGIC: Split Calculation Helper ---
   const calculateItemSplits = (item) => {
-    console.log("Item:", item);
+    // console.log("Item:", item);
     const totalItemPrice = getRowTotal(item);
     const splits = [];
 

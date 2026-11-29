@@ -45,11 +45,9 @@ const router = createBrowserRouter(
 
 
 createRoot(document.getElementById('root')).render(
-  <StrictMode>
     <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
       <AppContextProvider>
         <RouterProvider router={router}/>
       </AppContextProvider>
-    </ClerkProvider>
-  </StrictMode>,
+    </ClerkProvider>,
 )

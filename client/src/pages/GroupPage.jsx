@@ -53,16 +53,12 @@ const GroupPage = ({fetchUserGroups}) => {
       ]);
 
       if (expensesRes.data.success) {
-        // Sort expenses by createdAt desc
         const sortedExpenses = expensesRes.data.groupAllExpenses.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        console.log('expenses : => ', expensesRes.data.groupAllExpenses);
         setRecentExpenses(sortedExpenses);
       }
 
       if (settlementsRes.data.success) {
-        // Sort settlements by createdAt desc
         const sortedSettlements = settlementsRes.data.userAllSettlements.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        console.log('settlements : => ', settlementsRes.data.userAllSettlements);
         setRecentSettlements(sortedSettlements);
       }
 

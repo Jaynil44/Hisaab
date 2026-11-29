@@ -3,9 +3,8 @@ import mongoose from "mongoose";
 const messageSchema = new mongoose.Schema(
   {
     groupId: {
-      type: mongoose.Schema.Types.ObjectId,
-      required: true,
-      ref: 'Group'
+      type : String, 
+      required : true
     },
 
     senderId: {

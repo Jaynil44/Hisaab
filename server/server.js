@@ -25,7 +25,7 @@ app.use(clerkMiddleware());
 
 const port = process.env.PORT || 5001;
 
-app.get('/', (req, res) => res.send("Welcome to HISAAB server!!"));
+// app.get('/', (req, res) => res.send("Welcome to HISAAB server!!"));
 app.use('/api/group', groupRouter);
 app.use('/api/expense', expenseRouter);
 app.use('/api/settle', settleRouter);
@@ -33,7 +33,6 @@ app.use('/api/bill', billRouter);
 app.use('/api/message', messageRouter);
 app.use('/api/user', userRouter);
 app.post('/clerk', clerkWebHooks);//configuration remaining
-
 
 httpServer.listen(port, () => {
     console.log(`app listening on port : ${port}`);
